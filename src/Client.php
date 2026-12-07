@@ -298,7 +298,7 @@ class Client
 
   /**
    * Extract a public web page using the Extract API.
-   * 
+   *
    *  `url` is required. `mode` is `scrape` (default), `map` to list the site's
    *  URLs, or `crawl` to extract every page it visits (one credit per page).
    *  A `timeout` here is the Extract API's fetch timeout in milliseconds; the
@@ -314,7 +314,7 @@ class Client
 
   /**
    * Extract a public web page and return only its Markdown.
-   * 
+   *
    * @param array<string, mixed> $params
    * @throws SerpApiException
    */

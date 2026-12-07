@@ -13,7 +13,8 @@ class ClientExtractTest extends SerpApiTestCase
 {
   private const URL = 'https://example.com/';
 
-  private const PAGE = '{"search_metadata":{"id":"abc123","status":"Success"},"page_information":{"title":"Example Domain"},"markdown":"# Example Domain"}';
+  private const PAGE = '{"search_metadata":{"id":"abc123","status":"Success"},'
+    . '"page_information":{"title":"Example Domain"},"markdown":"# Example Domain"}';
 
   protected function requiresApiKey(): bool
   {
