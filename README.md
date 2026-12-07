@@ -135,7 +135,7 @@ use SerpApi\Client;
 $client = new Client(getenv('SERPAPI_KEY'), 'google', 30);
 ```
 
-The timeout is set on the client only. A `timeout` passed with a single request s sent to SerpApi as a search parameter like any other which is how the Extract API's own fetch timeout (in milliseconds) is set:
+The timeout is set on the client only. A `timeout` passed with a single request is sent to SerpApi as a search parameter like any other which is how the Extract API's own fetch timeout (in milliseconds) is set:
 
 ```php
 $results = $client->search([
