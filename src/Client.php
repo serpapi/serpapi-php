@@ -297,6 +297,48 @@ class Client
   }
 
   /**
+   * Extract a public web page using the Extract API.
+   * 
+   *  `url` is required. `mode` is `scrape` (default), `map` to list the site's
+   *  URLs, or `crawl` to extract every page it visits (one credit per page).
+   *  A `timeout` here is the Extract API's fetch timeout in milliseconds; the
+   *  client's timeout, in seconds, covers the whole request.
+   *
+   * @param array<string, mixed> $params
+   * @throws SerpApiException
+   */
+  public function extract(array $params): object
+  {
+    return $this->get('/search', 'json', self::extractParams($params));
+  }
+
+  /**
+   * Extract a public web page and return only its Markdown.
+   * 
+   * @param array<string, mixed> $params
+   * @throws SerpApiException
+   */
+  public function extractMarkdown(array $params): string
+  {
+    return $this->get('/search.md', 'md', self::extractParams($params));
+  }
+
+  /**
+   * @param array<string, mixed> $params
+   * @return array<string, mixed>
+   * @throws SerpApiException
+   */
+  private static function extractParams(array $params): array
+  {
+    if (!isset($params['url']) || !is_string($params['url']) || $params['url'] === '') {
+      throw new SerpApiException('url must be present');
+    }
+
+    $params['engine'] = 'extract';
+    return $params;
+  }
+
+  /**
    * Get account information using Account API.
    *
    * @throws SerpApiException
