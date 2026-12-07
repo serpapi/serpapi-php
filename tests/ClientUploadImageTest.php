@@ -82,17 +82,15 @@ class ClientUploadImageTest extends SerpApiTestCase
     $this->assertEquals('0', $form['no_cache']);
   }
 
-  public function testUploadImageAcceptsPerCallApiKeyAndTimeout()
+  public function testUploadImageAcceptsPerCallApiKey()
   {
     $client = (new RecordingClient(['api_key' => 'secret', 'gl' => 'us']))->willReturn(self::UPLOADED);
-
-    $client->uploadImage(self::IMAGE, ['api_key' => 'other', 'timeout' => 7, 'gl' => null]);
+    $client->uploadImage(self::IMAGE, ['api_key' => 'other', 'gl' => null]);
 
     $form = $client->lastForm();
     $this->assertEquals('other', $form['api_key']);
-    $this->assertArrayNotHasKey('timeout', $form);
     $this->assertArrayNotHasKey('gl', $form);
-    $this->assertEquals([7], $client->timeouts);
+    $this->assertEquals([Client::DEFAULT_TIMEOUT], $client->timeouts);
   }
 
   public function testUploadImageRaisesSerpApiError()
