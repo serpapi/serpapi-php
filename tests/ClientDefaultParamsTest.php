@@ -130,13 +130,22 @@ class ClientDefaultParamsTest extends SerpApiTestCase
     $this->assertEquals([30], $client->timeouts);
   }
 
-  public function testPerCallTimeoutAppliesToThatRequestOnly()
+  public function testPerCallTimeoutIsSentToTheApi()
   {
     $client = new RecordingClient('secret', 'google', 30);
     $client->search(['q' => 'coffee', 'timeout' => 5]);
-    $this->assertArrayNotHasKey('timeout', $client->lastQuery());
 
-    $client->search(['q' => 'coffee']);
-    $this->assertEquals([5, 30], $client->timeouts);
+    $this->assertEquals('5', $client->lastQuery()['timeout']);
+    $this->assertEquals([30], $client->timeouts);
+  }
+
+  public function testExtractTimeoutIsSentInMillisecondsWithoutChangingTheClientTimeout()
+  {
+    $client = new RecordingClient('secret');
+    $client->search(['engine' => 'extract', 'url' => 'https://example.com', 'timeout' => 30000]);
+
+    $this->assertEquals('extract', $client->lastQuery()['engine']);
+    $this->assertEquals('30000', $client->lastQuery()['timeout']);
+    $this->assertEquals([Client::DEFAULT_TIMEOUT], $client->timeouts);
   }
 }

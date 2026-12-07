@@ -330,7 +330,7 @@ class Client
    *
    * @param string|resource $image Path to a JPG, PNG, or WebP file, or a readable stream;
    *                               seekable streams are uploaded from the beginning
-   * @param array<string, mixed> $params Request parameters, such as `api_key` or `timeout`
+   * @param array<string, mixed> $params Request parameters, such as `api_key`
    * @throws SerpApiException
    */
   public function uploadImage($image, array $params = []): object
@@ -455,15 +455,13 @@ class Client
       throw new SerpApiException('persistent can only be set on the client');
     }
 
-    $timeout = (int) self::pull($params, 'timeout', $this->timeout);
-
     $query = $this->buildQuery($params, (string) $apiKey, $format);
 
     if ($files === null) {
-      $requestResult = $this->request(self::BASE_URL . $endpoint . '?' . http_build_query($query), $timeout);
+      $requestResult = $this->request(self::BASE_URL . $endpoint . '?' . http_build_query($query), $this->timeout);
     } else {
       $form = array_merge(self::formFields($query), $files);
-      $requestResult = $this->request(self::BASE_URL . $endpoint, $timeout, $form);
+      $requestResult = $this->request(self::BASE_URL . $endpoint, $this->timeout, $form);
     }
 
     $response = $requestResult['response'];

@@ -159,10 +159,14 @@ use SerpApi\Client;
 $client = new Client(getenv('SERPAPI_KEY'), 'google', 30);
 ```
 
-Or for a single request:
+The timeout is set on the client only. A `timeout` passed with a single request is sent to SerpApi as a search parameter like any other which is how the Extract API's own fetch timeout (in milliseconds) is set:
 
 ```php
-$results = $client->search(['q' => 'coffee', 'timeout' => 10]);
+$results = $client->search([
+  'engine' => 'extract',
+  'url' => 'https://example.com',
+  'timeout' => 30000,
+]);
 ```
 
 ### Default search parameters
