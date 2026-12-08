@@ -309,7 +309,7 @@ class Client
    */
   public function extract(array $params): object
   {
-    return $this->get('/search', 'json', self::extractParams($params));
+    return $this->get('/search', 'json', $this->extractParams($params));
   }
 
   /**
@@ -320,7 +320,7 @@ class Client
    */
   public function extractMarkdown(array $params): string
   {
-    return $this->get('/search.md', 'md', self::extractParams($params));
+    return $this->get('/search.md', 'md', $this->extractParams($params));
   }
 
   /**
@@ -328,14 +328,15 @@ class Client
    * @return array<string, mixed>
    * @throws SerpApiException
    */
-  private static function extractParams(array $params): array
+  private function extractParams(array $params): array
   {
-    if (!isset($params['url']) || !is_string($params['url']) || $params['url'] === '') {
+    $url = array_key_exists('url', $params) ? $params['url'] : ($this->params['url'] ?? null);
+
+    if (!is_string($url) || $url === '') {
       throw new SerpApiException('url must be present');
     }
 
-    $params['engine'] = 'extract';
-    return $params;
+    return array_merge($params, ['engine' => 'extract']);
   }
 
   /**

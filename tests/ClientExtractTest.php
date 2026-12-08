@@ -93,48 +93,95 @@ class ClientExtractTest extends SerpApiTestCase
     $this->assertEquals('md', $query['output']);
   }
 
+  public function testExtractKeepsJsonOutputWhenPassedAnotherFormat()
+  {
+    $client = new RecordingClient('secret');
+    $client->extract(['url' => self::URL, 'output' => 'md']);
+
+    $this->assertEquals('/search', $client->lastPath());
+    $this->assertEquals('json', $client->lastQuery()['output']);
+  }
+
+  public function testExtractMarkdownKeepsMarkdownOutputWhenPassedAnotherFormat()
+  {
+    $client = (new RecordingClient('secret'))->willReturn('# Example Domain');
+    $client->extractMarkdown(['url' => self::URL, 'output' => 'json']);
+
+    $this->assertEquals('/search.md', $client->lastPath());
+    $this->assertEquals('md', $client->lastQuery()['output']);
+  }
+
+  public function testExtractDoesNotChangeTheCallersEngineReference()
+  {
+    $engine = 'google';
+    $params = ['url' => self::URL, 'engine' => &$engine];
+
+    $client = new RecordingClient('secret');
+    $client->extract($params);
+
+    $this->assertEquals('extract', $client->lastQuery()['engine']);
+    $this->assertEquals('google', $engine);
+  }
+
+  public function testExtractUsesTheClientsDefaultUrl()
+  {
+    $client = (new RecordingClient(['api_key' => 'secret', 'url' => self::URL]))->willReturn(self::PAGE);
+    $client->extract(['mode' => 'map']);
+
+    $this->assertEquals(self::URL, $client->lastQuery()['url']);
+    $this->assertEquals('extract', $client->lastQuery()['engine']);
+
+    $client->willReturn('# Example Domain')->extractMarkdown([]);
+
+    $this->assertEquals(self::URL, $client->lastQuery()['url']);
+    $this->assertEquals('md', $client->lastQuery()['output']);
+  }
+
+  public function testANullUrlClearsTheClientsDefaultUrl()
+  {
+    foreach (['extract', 'extractMarkdown'] as $method) {
+      $client = new RecordingClient(['api_key' => 'secret', 'url' => self::URL]);
+
+      try {
+        $client->{$method}(['url' => null]);
+        $this->fail("{$method}() must reject a cleared url");
+      } catch (SerpApiException $e) {
+        $this->assertEquals('url must be present', $e->getMessage(), $method);
+      }
+
+      $this->assertEmpty($client->urls, "nothing must be sent ({$method})");
+    }
+  }
+
   public function testExtractRequiresAUrl()
   {
-    $missing = [
+    foreach (self::missingUrls() as $case => $params) {
+      foreach (['extract', 'extractMarkdown'] as $method) {
+        $client = new RecordingClient('secret');
+
+        try {
+          $client->{$method}($params);
+          $this->fail("{$method}() must reject a missing url ({$case})");
+        } catch (SerpApiException $e) {
+          $this->assertEquals('url must be present', $e->getMessage(), "{$method}, {$case}");
+        }
+
+        $this->assertEmpty($client->urls, "nothing must be sent ({$method}, {$case})");
+      }
+    }
+  }
+
+  /**
+   * @return array<string, array<string, mixed>>
+   */
+  private static function missingUrls(): array
+  {
+    return [
       'no url' => ['mode' => 'map'],
       'empty url' => ['url' => ''],
       'null url' => ['url' => null],
       'not a string' => ['url' => ['https://example.com/']],
     ];
-
-    foreach ($missing as $case => $params) {
-      $client = new RecordingClient('secret');
-
-      try {
-        $client->extract($params);
-        $this->fail("extract() must reject a missing url ({$case})");
-      } catch (SerpApiException $e) {
-        $this->assertEquals('url must be present', $e->getMessage(), $case);
-      }
-
-      $this->assertEmpty($client->urls, "nothing must be sent ({$case})");
-    }
-  }
-
-  /**
-   * @return array<string, array{0: array<string, mixed>}>
-   */
-  public function missingUrls(): array
-  {
-    return [
-      'no url' => [['mode' => 'map']],
-      'empty url' => [['url' => '']],
-      'null url' => [['url' => null]],
-      'not a string' => [['url' => ['https://example.com/']]],
-    ];
-  }
-
-  public function testExtractMarkdownRequiresAUrl()
-  {
-    $this->expectException(SerpApiException::class);
-    $this->expectExceptionMessage('url must be present');
-
-    (new RecordingClient('secret'))->extractMarkdown([]);
   }
 
   public function testAPageThatCannotBeExtractedThrowsWithStatus200()
@@ -149,6 +196,7 @@ class ClientExtractTest extends SerpApiTestCase
     } catch (SerpApiException $e) {
       $this->assertEquals(200, $e->getResponseStatus());
       $this->assertEquals('abc123', $e->getSearchId());
+      $this->assertEquals('The URL did not return an HTML document.', $e->getSerpApiError());
     }
   }
 }

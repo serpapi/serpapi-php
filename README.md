@@ -1012,7 +1012,7 @@ $client = new Client(getenv('SERPAPI_KEY'), 'google', 180);
 $page = $client->extract(['url' => 'https://example.com/', 'timeout' => 60000]);
 ```
 
-A page that can't be extracted throws a `SerpApiException` with a response status of 200 and the reason in `getSerpApiError()`. A page that answers with an error page, such as a 404, is extracted like any other, so check `page_information->title` when the URL may not exist.
+With `extract`, a page that can't be extracted throws a `SerpApiException` with a response status of 200 and the reason in `getSerpApiError()`. `extractMarkdown` returns whatever text comes back with a 200, and throws only on other response statuses. A page that answers with an error page, such as a 404, is extracted like any other, so check `page_information->title` when the URL may not exist.
 
 see: [https://serpapi.com/extract-api](https://serpapi.com/extract-api)
 
