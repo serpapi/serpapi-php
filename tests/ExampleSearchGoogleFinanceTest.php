@@ -19,11 +19,7 @@ class ExampleSearchGoogleFinanceTest extends SerpApiTestCase
   public function testResultExists()
   {
     $client = $this->serpApiClient();
-    $response = $client->search($this->searchParams);
-    $this->assertResponseHasProperty(
-      $response,
-      'summary',
-      'Error on `google_finance` engine: no `summary`'
-    );
+    $response = $this->liveSearch($client, $this->searchParams);
+    $this->assertSearchSucceeded($response, $this->searchParams);
   }
 }
