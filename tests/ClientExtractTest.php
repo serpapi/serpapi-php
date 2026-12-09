@@ -137,6 +137,28 @@ class ClientExtractTest extends SerpApiTestCase
     $this->assertEquals('md', $client->lastQuery()['output']);
   }
 
+  public function testExtractCanBeCalledWithoutArguments()
+  {
+    foreach (['extract', 'extractMarkdown'] as $method) {
+      $client = new RecordingClient('secret');
+
+      try {
+        $client->{$method}();
+        $this->fail("{$method}() without a url must throw");
+      } catch (SerpApiException $e) {
+        $this->assertEquals('url must be present', $e->getMessage(), $method);
+      }
+
+      $this->assertEmpty($client->urls, "nothing must be sent ({$method})");
+
+      $client = (new RecordingClient(['api_key' => 'secret', 'url' => self::URL]))
+        ->willReturn($method === 'extract' ? self::PAGE : '# Example Domain');
+      $client->{$method}();
+
+      $this->assertEquals(self::URL, $client->lastQuery()['url'], $method);
+    }
+  }
+
   public function testANullUrlClearsTheClientsDefaultUrl()
   {
     foreach (['extract', 'extractMarkdown'] as $method) {

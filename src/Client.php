@@ -307,7 +307,7 @@ class Client
    * @param array<string, mixed> $params
    * @throws SerpApiException
    */
-  public function extract(array $params): object
+  public function extract(array $params = []): object
   {
     return $this->get('/search', 'json', $this->extractParams($params));
   }
@@ -318,7 +318,7 @@ class Client
    * @param array<string, mixed> $params
    * @throws SerpApiException
    */
-  public function extractMarkdown(array $params): string
+  public function extractMarkdown(array $params = []): string
   {
     return $this->get('/search.md', 'md', $this->extractParams($params));
   }
