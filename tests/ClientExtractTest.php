@@ -6,7 +6,7 @@ use SerpApi\Client;
 use SerpApi\SerpApiException;
 
 /**
- * extract() and extractMarkdown() call the Extract API.
+ * extract() calls the Extract API.
  * Runs without an API key and without network access.
  */
 class ClientExtractTest extends SerpApiTestCase
@@ -80,10 +80,10 @@ class ClientExtractTest extends SerpApiTestCase
     $this->assertEquals([30], $client->timeouts);
   }
 
-  public function testExtractMarkdownUsesTheMarkdownEndpoint()
+  public function testExtractReturnsMarkdownForOutputMd()
   {
     $client = (new RecordingClient('secret'))->willReturn('# Example Domain');
-    $markdown = $client->extractMarkdown(['url' => self::URL]);
+    $markdown = $client->extract(['url' => self::URL, 'output' => 'md']);
 
     $this->assertEquals('# Example Domain', $markdown);
     $this->assertEquals('/search.md', $client->lastPath());
@@ -93,22 +93,37 @@ class ClientExtractTest extends SerpApiTestCase
     $this->assertEquals('md', $query['output']);
   }
 
-  public function testExtractKeepsJsonOutputWhenPassedAnotherFormat()
+  public function testExtractReturnsHtmlForOutputHtml()
   {
-    $client = new RecordingClient('secret');
-    $client->extract(['url' => self::URL, 'output' => 'md']);
+    $client = (new RecordingClient('secret'))->willReturn('<html></html>');
+    $html = $client->extract(['url' => self::URL, 'output' => 'html']);
 
+    $this->assertEquals('<html></html>', $html);
     $this->assertEquals('/search', $client->lastPath());
+    $this->assertEquals('html', $client->lastQuery()['output']);
+  }
+
+  public function testANullOutputReturnsJson()
+  {
+    $client = (new RecordingClient('secret'))->willReturn(self::PAGE);
+    $page = $client->extract(['url' => self::URL, 'output' => null]);
+
+    $this->assertEquals('Example Domain', $page->page_information->title);
     $this->assertEquals('json', $client->lastQuery()['output']);
   }
 
-  public function testExtractMarkdownKeepsMarkdownOutputWhenPassedAnotherFormat()
+  public function testExtractRejectsAnUnsupportedOutput()
   {
-    $client = (new RecordingClient('secret'))->willReturn('# Example Domain');
-    $client->extractMarkdown(['url' => self::URL, 'output' => 'json']);
+    $client = new RecordingClient('secret');
 
-    $this->assertEquals('/search.md', $client->lastPath());
-    $this->assertEquals('md', $client->lastQuery()['output']);
+    try {
+      $client->extract(['url' => self::URL, 'output' => 'xml']);
+      $this->fail('extract() must reject an unsupported output');
+    } catch (SerpApiException $e) {
+      $this->assertEquals('output must be json, html, or md', $e->getMessage());
+    }
+
+    $this->assertEmpty($client->urls);
   }
 
   public function testExtractDoesNotChangeTheCallersEngineReference()
@@ -131,7 +146,7 @@ class ClientExtractTest extends SerpApiTestCase
     $this->assertEquals(self::URL, $client->lastQuery()['url']);
     $this->assertEquals('extract', $client->lastQuery()['engine']);
 
-    $client->willReturn('# Example Domain')->extractMarkdown([]);
+    $client->willReturn('# Example Domain')->extract(['output' => 'md']);
 
     $this->assertEquals(self::URL, $client->lastQuery()['url']);
     $this->assertEquals('md', $client->lastQuery()['output']);
@@ -139,56 +154,51 @@ class ClientExtractTest extends SerpApiTestCase
 
   public function testExtractCanBeCalledWithoutArguments()
   {
-    foreach (['extract', 'extractMarkdown'] as $method) {
-      $client = new RecordingClient('secret');
+    $client = new RecordingClient('secret');
 
-      try {
-        $client->{$method}();
-        $this->fail("{$method}() without a url must throw");
-      } catch (SerpApiException $e) {
-        $this->assertEquals('url must be present', $e->getMessage(), $method);
-      }
-
-      $this->assertEmpty($client->urls, "nothing must be sent ({$method})");
-
-      $client = (new RecordingClient(['api_key' => 'secret', 'url' => self::URL]))
-        ->willReturn($method === 'extract' ? self::PAGE : '# Example Domain');
-      $client->{$method}();
-
-      $this->assertEquals(self::URL, $client->lastQuery()['url'], $method);
+    try {
+      $client->extract();
+      $this->fail('extract() without a url must throw');
+    } catch (SerpApiException $e) {
+      $this->assertEquals('url must be present', $e->getMessage());
     }
+
+    $this->assertEmpty($client->urls, 'nothing must be sent');
+
+    $client = (new RecordingClient(['api_key' => 'secret', 'url' => self::URL]))->willReturn(self::PAGE);
+    $client->extract();
+
+    $this->assertEquals(self::URL, $client->lastQuery()['url']);
   }
 
   public function testANullUrlClearsTheClientsDefaultUrl()
   {
-    foreach (['extract', 'extractMarkdown'] as $method) {
-      $client = new RecordingClient(['api_key' => 'secret', 'url' => self::URL]);
+    $client = new RecordingClient(['api_key' => 'secret', 'url' => self::URL]);
 
-      try {
-        $client->{$method}(['url' => null]);
-        $this->fail("{$method}() must reject a cleared url");
-      } catch (SerpApiException $e) {
-        $this->assertEquals('url must be present', $e->getMessage(), $method);
-      }
-
-      $this->assertEmpty($client->urls, "nothing must be sent ({$method})");
+    try {
+      $client->extract(['url' => null]);
+      $this->fail('extract() must reject a cleared url');
+    } catch (SerpApiException $e) {
+      $this->assertEquals('url must be present', $e->getMessage());
     }
+
+    $this->assertEmpty($client->urls, 'nothing must be sent');
   }
 
   public function testExtractRequiresAUrl()
   {
     foreach (self::missingUrls() as $case => $params) {
-      foreach (['extract', 'extractMarkdown'] as $method) {
+      foreach (['json', 'md'] as $output) {
         $client = new RecordingClient('secret');
 
         try {
-          $client->{$method}($params);
-          $this->fail("{$method}() must reject a missing url ({$case})");
+          $client->extract($params + ['output' => $output]);
+          $this->fail("extract() must reject a missing url ({$case}, {$output})");
         } catch (SerpApiException $e) {
-          $this->assertEquals('url must be present', $e->getMessage(), "{$method}, {$case}");
+          $this->assertEquals('url must be present', $e->getMessage(), "{$case}, {$output}");
         }
 
-        $this->assertEmpty($client->urls, "nothing must be sent ({$method}, {$case})");
+        $this->assertEmpty($client->urls, "nothing must be sent ({$case}, {$output})");
       }
     }
   }

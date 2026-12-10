@@ -301,26 +301,24 @@ class Client
    *
    *  `url` is required. `mode` is `scrape` (default), `map` to list the site's
    *  URLs, or `crawl` to extract every page it visits (one credit per page).
+   *  `output` is `json` (default) for an object, or `md` or `html` for text.
    *  A `timeout` here is the Extract API's fetch timeout in milliseconds; the
    *  client's timeout, in seconds, covers the whole request.
    *
    * @param array<string, mixed> $params
+   * @return object|string
    * @throws SerpApiException
    */
-  public function extract(array $params = []): object
+  public function extract(array $params = [])
   {
-    return $this->get('/search', 'json', $this->extractParams($params));
-  }
+    $params = $this->extractParams($params);
+    $format = $params['output'] ?? 'json';
 
-  /**
-   * Extract a public web page and return only its Markdown.
-   *
-   * @param array<string, mixed> $params
-   * @throws SerpApiException
-   */
-  public function extractMarkdown(array $params = []): string
-  {
-    return $this->get('/search.md', 'md', $this->extractParams($params));
+    if (!in_array($format, ['json', 'html', 'md'], true)) {
+      throw new SerpApiException('output must be json, html, or md');
+    }
+
+    return $this->get($format === 'md' ? '/search.md' : '/search', $format, $params);
   }
 
   /**

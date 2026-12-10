@@ -119,11 +119,11 @@ Archived results are also available as Markdown with `$client->searchArchive($se
 
 Learn more about [SerpApi Markdown output](https://serpapi.com/markdown-output).
 
-Use `extract` and `extractMarkdown` for the content of a web page rather than a search, as a PHP object or as a Markdown string:
+Use `extract` for the content of a web page rather than a search, as a PHP object, or as a Markdown string with `output` set to `md`:
 
 ```php
 $page = $client->extract(['url' => 'https://example.com/']);
-$markdown = $client->extractMarkdown(['url' => 'https://example.com/']);
+$markdown = $client->extract(['url' => 'https://example.com/', 'output' => 'md']);
 ```
 
 See [Extract API](#extract-api) for its modes and options.
@@ -541,17 +541,18 @@ print_r($page->page_information);
 echo $page->markdown;
 ```
 
-Use `extractMarkdown` to get only the page's Markdown as a string:
+Set `output` to `md` to get only the page's Markdown as a string, or to `html` for the page's HTML:
 
 ```php
-$markdown = $client->extractMarkdown(['url' => 'https://example.com/']);
+$markdown = $client->extract(['url' => 'https://example.com/', 'output' => 'md']);
 ```
 
 `include_tags` and `exclude_tags` take CSS selectors, applied before the page is converted, to keep only the content you want:
 
 ```php
-$markdown = $client->extractMarkdown([
+$markdown = $client->extract([
   'url' => 'https://www.php.net/manual/en/migration86.deprecated.php',
+  'output' => 'md',
   'include_tags' => '#layout-content',
   'exclude_tags' => '#usernotes, .change-language, .contribute',
 ]);
@@ -583,7 +584,7 @@ $client = new Client(getenv('SERPAPI_KEY'), 'google', 180);
 $page = $client->extract(['url' => 'https://example.com/', 'timeout' => 60000]);
 ```
 
-With `extract`, a page that can't be extracted throws a `SerpApiException` with a response status of 200 and the reason in `getSerpApiError()`. `extractMarkdown` returns whatever text comes back with a 200, and throws only on other response statuses. A page that answers with an error page, such as a 404, is extracted like any other, so check `page_information->title` when the URL may not exist.
+With JSON output, a page that can't be extracted throws a `SerpApiException` with a response status of 200 and the reason in `getSerpApiError()`. With `md` or `html` output, `extract` returns whatever text comes back with a 200, and throws only on other response statuses. A page that answers with an error page, such as a 404, is extracted like any other, so check `page_information->title` when the URL may not exist.
 
 see: [https://serpapi.com/extract-api](https://serpapi.com/extract-api)
 
