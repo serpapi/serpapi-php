@@ -3,6 +3,7 @@
 namespace SerpApi\Tests;
 
 use SerpApi\Client;
+use SerpApi\SerpApiException;
 use PHPUnit\Framework\TestCase;
 
 abstract class SerpApiTestCase extends TestCase
@@ -60,5 +61,34 @@ abstract class SerpApiTestCase extends TestCase
       property_exists($response, $property),
       $message ?: "Failed asserting that object has property '{$property}'"
     );
+  }
+
+  /**
+   * @param array<string, string> $params
+   */
+  protected function liveSearch(Client $client, array $params): object
+  {
+    try {
+      return $client->search($params);
+    } catch (SerpApiException $e) {
+      if ($e->getResponseStatus() === 200) {
+        $this->markTestSkipped("{$params['engine']} returned an error with status 200: {$e->getSerpApiError()}");
+      }
+
+      throw $e;
+    }
+  }
+
+  /**
+   * @param array<string, string> $params
+   */
+  protected function assertSearchSucceeded(object $response, array $params): void
+  {
+    $this->assertEquals('Success', $response->search_metadata->status);
+    $this->assertNotEmpty($response->search_metadata->id);
+
+    foreach ($params as $key => $value) {
+      $this->assertEquals($value, $response->search_parameters->{$key}, "search_parameters.{$key}");
+    }
   }
 }

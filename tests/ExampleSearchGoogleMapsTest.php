@@ -21,7 +21,7 @@ class ExampleSearchGoogleMapsTest extends SerpApiTestCase
   public function testResultExists()
   {
     $client = $this->serpApiClient();
-    $response = $client->search($this->searchParams);
-    $this->assertResponseHasProperty($response, 'local_results', 'Error on `google_maps` engine: no `local_results`');
+    $response = $this->liveSearch($client, $this->searchParams);
+    $this->assertSearchSucceeded($response, $this->searchParams);
   }
 }

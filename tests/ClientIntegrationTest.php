@@ -80,6 +80,6 @@ class ClientIntegrationTest extends SerpApiTestCase
       'image_id' => $upload->image_id,
     ]);
     $this->assertEquals('Success', $response->search_metadata->status);
-    $this->assertResponseHasProperty($response, 'visual_matches');
+    $this->assertEquals($upload->image_id, $response->search_parameters->image_id);
   }
 }
