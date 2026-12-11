@@ -95,6 +95,16 @@ Archived results are also available as Markdown with `$client->searchArchive($se
 
 Learn more about [SerpApi Markdown output](https://serpapi.com/markdown-output).
 
+Use `extract` for the content of a web page rather than a search, as a PHP object, or as a Markdown string with `output` set to `md`:
+
+```php
+$page = $client->extract(['url' => 'https://example.com/']);
+$markdown = $client->extract(['url' => 'https://example.com/', 'output' => 'md']);
+```
+
+See [Extract API](#extract-api) for its modes and options.
+
+
 ## Configuration
 
 ### API key
@@ -276,7 +286,7 @@ $results = $client->search([
   'type' => 'search',
 ]);
 
-print_r($results->local_results);
+print_r($results->organic_results);
 ```
 
  * source: [tests/ExampleSearchGoogleMapsTest.php](https://github.com/serpapi/serpapi-php/blob/master/tests/ExampleSearchGoogleMapsTest.php)
@@ -599,7 +609,7 @@ $results = $client->search([
   'q' => 'GOOG:NASDAQ',
 ]);
 
-print_r($results->summary);
+print_r($results->organic_results);
 ```
 
  * source: [tests/ExampleSearchGoogleFinanceTest.php](https://github.com/serpapi/serpapi-php/blob/master/tests/ExampleSearchGoogleFinanceTest.php)
@@ -945,6 +955,67 @@ $html = $client->html(['q' => 'Coffee']);
 
 echo strlen($html) . " bytes of HTML\n";
 ```
+
+### Extract API
+
+Get the main content of a public web page as Markdown, along with its page information, links, images and metadata:
+
+```php
+use SerpApi\Client;
+
+$client = new Client(getenv('SERPAPI_KEY'));
+$page = $client->extract(['url' => 'https://example.com/']);
+
+print_r($page->page_information);
+echo $page->markdown;
+```
+
+Set `output` to `md` to get only the page's Markdown as a string, or to `html` for the page's HTML:
+
+```php
+$markdown = $client->extract(['url' => 'https://example.com/', 'output' => 'md']);
+```
+
+`include_tags` and `exclude_tags` take CSS selectors, applied before the page is converted, to keep only the content you want:
+
+```php
+$markdown = $client->extract([
+  'url' => 'https://www.php.net/manual/en/migration86.deprecated.php',
+  'output' => 'md',
+  'include_tags' => '#layout-content',
+  'exclude_tags' => '#usernotes, .change-language, .contribute',
+]);
+```
+
+The same method has two more modes, set with `mode`:
+- `map` lists the website's URLs from the page's links and its sitemaps, in a `urls` array. Set `include_sitemap` to `'false'` to list only the page's links, and `include_subdomains` to `'true'` to include other subdomains (this applies to `crawl` too).
+- `crawl` follows links on the same website and extracts every page it visits, in a `pages` array, up to `max_pages` (default 10, maximum 100, including the starting page) and `max_depth` (default 2, maximum 3). **Crawl mode uses one search credit per page it extracts**, so a crawl without `max_pages` can use up to 10.
+
+```php
+// list a website's URLs
+$map = $client->extract(['url' => 'https://books.toscrape.com/', 'mode' => 'map']);
+print_r(array_column($map->urls, 'url'));
+
+// extract up to three pages, one link deep
+$crawl = $client->extract([
+  'url' => 'https://books.toscrape.com/',
+  'mode' => 'crawl',
+  'max_pages' => 3,
+  'max_depth' => 1,
+]);
+print_r(array_column($crawl->pages, 'url'));
+```
+
+A `timeout` passed to `extract` is the Extract API's fetch timeout in milliseconds. The client's timeout, in seconds, covers the whole request, so raise it too for slow pages or crawls:
+
+```php
+$client = new Client(getenv('SERPAPI_KEY'), 'google', 180);
+$page = $client->extract(['url' => 'https://example.com/', 'timeout' => 60000]);
+```
+
+With JSON output, a page that can't be extracted throws a `SerpApiException` with a response status of 200 and the reason in `getSerpApiError()`. With `md` or `html` output, `extract` returns whatever text comes back with a 200, and throws only on other response statuses. A page that answers with an error page, such as a 404, is extracted like any other, so check `page_information->title` when the URL may not exist.
+
+see: [https://serpapi.com/extract-api](https://serpapi.com/extract-api)
 
 ## Error handling
 

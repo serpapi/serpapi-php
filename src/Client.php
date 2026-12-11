@@ -297,6 +297,47 @@ class Client
   }
 
   /**
+   * Extract a public web page using the Extract API.
+   *
+   *  `url` is required. `mode` is `scrape` (default), `map` to list the site's
+   *  URLs, or `crawl` to extract every page it visits (one credit per page).
+   *  `output` is `json` (default) for an object, or `md` or `html` for text.
+   *  A `timeout` here is the Extract API's fetch timeout in milliseconds; the
+   *  client's timeout, in seconds, covers the whole request.
+   *
+   * @param array<string, mixed> $params
+   * @return object|string
+   * @throws SerpApiException
+   */
+  public function extract(array $params = [])
+  {
+    $params = $this->extractParams($params);
+    $format = $params['output'] ?? 'json';
+
+    if (!in_array($format, ['json', 'html', 'md'], true)) {
+      throw new SerpApiException('output must be json, html, or md');
+    }
+
+    return $this->get($format === 'md' ? '/search.md' : '/search', $format, $params);
+  }
+
+  /**
+   * @param array<string, mixed> $params
+   * @return array<string, mixed>
+   * @throws SerpApiException
+   */
+  private function extractParams(array $params): array
+  {
+    $url = array_key_exists('url', $params) ? $params['url'] : ($this->params['url'] ?? null);
+
+    if (!is_string($url) || $url === '') {
+      throw new SerpApiException('url must be present');
+    }
+
+    return array_merge($params, ['engine' => 'extract']);
+  }
+
+  /**
    * Get account information using Account API.
    *
    * @throws SerpApiException
