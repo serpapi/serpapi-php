@@ -307,12 +307,18 @@ class Client
    *
    * @param array<string, mixed> $params
    * @return object|string
+   * @phpstan-return (
+   *   $params is array{output: 'html'|'md'}
+   *   ? string
+   *   : ($params is array{output: 'json'} ? object : object|string)
+   * )
    * @throws SerpApiException
    */
   public function extract(array $params = [])
   {
     $params = $this->extractParams($params);
-    $format = $params['output'] ?? 'json';
+    $format = array_key_exists('output', $params) ? $params['output'] : ($this->params['output'] ?? null);
+    $format = $format ?? 'json';
 
     if (!in_array($format, ['json', 'html', 'md'], true)) {
       throw new SerpApiException('output must be json, html, or md');

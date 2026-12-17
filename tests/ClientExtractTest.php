@@ -185,6 +185,33 @@ class ClientExtractTest extends SerpApiTestCase
     $this->assertEmpty($client->urls, 'nothing must be sent');
   }
 
+  public function testExtractUsesTheClientsDefaultOutput()
+  {
+    $client = (new RecordingClient(['api_key' => 'secret', 'url' => self::URL, 'output' => 'md']))
+      ->willReturn('# Example Domain');
+
+    $this->assertEquals('# Example Domain', $client->extract());
+    $this->assertEquals('/search.md', $client->lastPath());
+    $this->assertEquals('md', $client->lastQuery()['output']);
+
+    $page = $client->willReturn(self::PAGE)->extract(['output' => 'json']);
+
+    $this->assertEquals('Example Domain', $page->page_information->title);
+    $this->assertEquals('/search', $client->lastPath());
+    $this->assertEquals('json', $client->lastQuery()['output']);
+  }
+
+  public function testANullOutputClearsTheClientsDefaultOutput()
+  {
+    $client = (new RecordingClient(['api_key' => 'secret', 'url' => self::URL, 'output' => 'md']))
+      ->willReturn(self::PAGE);
+    $page = $client->extract(['output' => null]);
+
+    $this->assertEquals('Example Domain', $page->page_information->title);
+    $this->assertEquals('/search', $client->lastPath());
+    $this->assertEquals('json', $client->lastQuery()['output']);
+  }
+
   public function testExtractRequiresAUrl()
   {
     foreach (self::missingUrls() as $case => $params) {
