@@ -1,5 +1,9 @@
 <%-
-def snippet(path, property = nil)
+REPO = 'https://github.com/serpapi/serpapi-php/blob/master'
+
+# An example built from one of the tests in tests/, so every engine example
+# in this README is also run by the test suite.
+def example(path, doc, property = nil)
   source = File.read(path)
 
   params_match = source.match(/\$this->searchParams\s*=\s*(\[.*?\]);/m)
@@ -15,210 +19,165 @@ def snippet(path, property = nil)
   property ||= source[/assertResponseHasProperty\(\s*\$response,\s*'([^']+)'/, 1] || 'organic_results'
 
   code = "use SerpApi\\Client;\n\n"
-  code += "$client = new Client(getenv('SERPAPI_KEY'));\n"
+  code += "$client = new Client(getenv('SERPAPI_API_KEY'));\n"
   code += "$results = $client->search(#{params});\n\n"
   code += "print_r($results->#{property});\n"
 
-  "```php\n#{code}```\n\n * source: [#{path}](https://github.com/serpapi/serpapi-php/blob/master/#{path})"
+  "```php\n#{code}```\n\n#{links(doc, path)}"
+end
+
+def links(doc, path)
+  "[See documentation](#{doc}) · [See test](#{REPO}/#{path})"
 end
 -%>
 # SerpApi PHP Library
 
+[![serpapi-php](https://github.com/serpapi/serpapi-php/actions/workflows/serpapi-php.yml/badge.svg)](https://github.com/serpapi/serpapi-php/actions/workflows/serpapi-php.yml)
 [![Packagist Version](https://img.shields.io/packagist/v/serpapi/serpapi-php.svg?label=packagist)](https://packagist.org/packages/serpapi/serpapi-php)
 [![PHP](https://img.shields.io/badge/php-%3E%3D7.2-brightgreen.svg)](https://www.php.net)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/serpapi/serpapi-php/blob/master/MIT-LICENSE.txt)
 
-Integrate search data into your PHP application. This library is the official wrapper for [SerpApi](https://serpapi.com).
-
-SerpApi supports Google, Google Maps, Google Shopping, Baidu, Yandex, Yahoo, eBay, App Stores, and [more](https://serpapi.com).
-
-This is the new library provided by SerpApi as a replacement for our old library that can be found [here](https://github.com/serpapi/google-search-results-php). Feel free to contact us if you need any help: contact@serpapi.com
-
-[The full documentation is available here.](https://serpapi.com/search-api)
-
-The following services are provided:
- * [Search API](https://serpapi.com/search-api)
- * [Location API](https://serpapi.com/locations-api)
- * [Search Archive API](https://serpapi.com/search-archive-api)
- * [Account API](https://serpapi.com/account-api)
- * [Image API](https://serpapi.com/image-api)
-
-SerpApi provides a [script builder](https://serpapi.com/playground) to get you started quickly.
+Integrate search results and web page content into your AI workflow, RAG, fine-tuning, or PHP application using this official [SerpApi PHP SDK](https://serpapi.com/integrations/php). Search Google, Google Maps, Google Shopping, Baidu, Yandex, Yahoo, eBay, App Stores, and more with [200+ Search APIs](https://serpapi.com/search-engine-apis), and get the content of any public web page with the [Extract API](https://serpapi.com/extract-api).
 
 ## Installation
 
-PHP 7.2+ with `ext-curl` and `ext-json` must be installed along with the [Composer](https://getcomposer.org/) dependency management tool.
-
-Tested PHP versions:
-* 7.2
-* 7.3
-* 7.4
-* 8.0
-* 8.1
-* 8.2
-* 8.3
-* 8.4
-* 8.5
-
-Package available from [packagist](https://packagist.org/packages/serpapi/serpapi-php).
-
-## Quick start
+Install the SDK with [Composer](https://getcomposer.org/):
 
 ```bash
 composer require serpapi/serpapi-php
 ```
 
-## Simple usage
+PHP 7.2 or later is required, with the `curl` and `json` extensions. The SDK is tested on every PHP version from 7.2 to 8.5.
+
+## Quickstart
+
+[Create a SerpApi account](https://serpapi.com/users/sign_up?plan=free) to get your API key, then store it in an environment variable:
+
+```bash
+export SERPAPI_API_KEY="your_api_key"
+```
+
+Run a search for any of our 200+ search engines, like Google Search below, and access the results as a PHP object. The client searches Google unless you choose another engine:
 
 ```php
 require 'vendor/autoload.php';
 
 use SerpApi\Client;
 
-$client = new Client(getenv('SERPAPI_KEY'));
-$results = $client->search([
-  'q' => 'coffee',
-]);
-
+$client = new Client(getenv('SERPAPI_API_KEY'));
+$results = $client->search(['q' => 'coffee']);
 print_r($results->organic_results);
 ```
 
-This example runs a search for "coffee" on Google. It returns the results as a PHP object decoded from JSON.
-
-See the [playground](https://serpapi.com/playground) to generate your own code.
-
-## Response formats
-
-Use `search` for structured results decoded into a PHP object:
+Get the content of any result page, or any other public page, as Markdown with the Extract API, using the same client:
 
 ```php
-$results = $client->search(['q' => 'coffee']);
-echo $results->organic_results[0]->title;
+$page = $client->extract(['url' => $results->organic_results[0]->link, 'output' => 'md']);
+echo $page;
 ```
 
-Use `searchArray` for the same results as an associative array:
+Use the [Playground](https://serpapi.com/playground) to build a request and see the full response before you write code against it.
 
-```php
-$results = $client->searchArray(['q' => 'coffee']);
-echo $results['organic_results'][0]['title'];
-```
+## Features
 
-Use `md` for a token-efficient Markdown string optimized for LLMs and AI agents:
+Here's the list of the main features for the SerpApi PHP SDK:
 
-```php
-$markdown = $client->md(['q' => 'coffee']);
-```
-
-Use `html` when you need the raw search-engine response:
-
-```php
-$html = $client->html(['q' => 'coffee']);
-```
-
-Archived results are also available as Markdown with `$client->searchArchive($searchId, 'md')`.
-
-Learn more about [SerpApi Markdown output](https://serpapi.com/markdown-output).
-
-Use `extract` for the content of a web page rather than a search, as a PHP object, or as a Markdown string with `output` set to `md`:
-
-```php
-$page = $client->extract(['url' => 'https://example.com/']);
-$markdown = $client->extract(['url' => 'https://example.com/', 'output' => 'md']);
-```
-
-See [Extract API](#extract-api) for its modes and options.
-
+- SDK methods for [search APIs](https://serpapi.com/search-engine-apis), the [Extract API](https://serpapi.com/extract-api), [Image API](https://serpapi.com/image-api), [Location API](https://serpapi.com/locations-api), [Search Archive API](https://serpapi.com/search-archive-api), and [Account API](https://serpapi.com/account-api)
+- [Asynchronous searches](./demo/demo_async.php) for submitting non-blocking jobs and retrieving completed results from the Search Archive API
+- [Persistent connections](#persistent-connections) for reusing one HTTP connection across searches
+- Configurable HTTP timeouts
+- [JSON, token-efficient Markdown, or raw HTML output formats](#output-formats)
+- Results as PHP objects or associative arrays
+- The API key masked in `var_dump()`, `print_r()`, and the client's `inspect()`
 
 ## Configuration
 
-### API key
-
-The API key can be set in the constructor or later via `setApiKey`:
-
-```php
-use SerpApi\Client;
-
-// via constructor
-$client = new Client('Your Private Key');
-
-// or later
-$client = new Client();
-$client->setApiKey('Your Private Key');
-```
-
-Get your API key from [serpapi.com/dashboard](https://serpapi.com/dashboard).
-
-### Engine
-
-The default engine is `google`. You can change it via the second constructor parameter:
-
-```php
-use SerpApi\Client;
-
-$client = new Client(getenv('SERPAPI_KEY'), 'bing');
-$results = $client->search(['q' => 'coffee']);
-```
-
-### Timeout
-
-The default request timeout is 120 seconds. Customize it via the third constructor parameter:
-
-```php
-use SerpApi\Client;
-
-$client = new Client(getenv('SERPAPI_KEY'), 'google', 30);
-```
-
-The timeout is set on the client only. A `timeout` passed with a single request is sent to SerpApi as a search parameter like any other which is how the Extract API's own fetch timeout (in milliseconds) is set:
-
-```php
-$results = $client->search([
-  'engine' => 'extract',
-  'url' => 'https://example.com',
-  'timeout' => 30000,
-]);
-```
-
-### Default search parameters
-
-The constructor also accepts a single array. `api_key`, `engine`, `timeout`, and `persistent` configure the client; every other key becomes a default search parameter sent with every request:
+One client can access all 200+ search engines as well as the Extract API. Set defaults when creating it, then override them in individual calls:
 
 ```php
 use SerpApi\Client;
 
 $client = new Client([
-  'api_key' => getenv('SERPAPI_KEY'),
+  'api_key' => getenv('SERPAPI_API_KEY'),
   'engine' => 'google',
   'hl' => 'en',
   'gl' => 'us',
+  'timeout' => 60,
 ]);
 
+$results = $client->search(['q' => 'coffee', 'gl' => 'gb']);
+$page = $client->extract(['url' => 'https://example.com/']);
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `api_key` | None | Your SerpApi API key. Use an environment variable rather than committing it to source control. It can also be set later with `$client->setApiKey()`. |
+| `engine` | `google` | The search engine used by `search`, such as `google` or `google_maps`. `extract` always uses the Extract API. |
+| `timeout` | `120` | Timeout in seconds for HTTP requests. See [Timeouts](#timeouts). |
+| `persistent` | `true` | Reuses the HTTP connection between requests. See [Persistent connections](#persistent-connections). It can only be set on the client. |
+
+Every other key becomes a default API parameter, such as `hl` and `gl` for Google, sent with every request. Parameters passed to `search` or `extract` override client defaults, and `null` drops a default for a single call:
+
+```php
 // q=coffee, hl=en, gl=us
 $results = $client->search(['q' => 'coffee']);
 
-// Per-call parameters take precedence: q=coffee, hl=fr, gl=us
+// q=coffee, hl=fr, gl=us
 $results = $client->search(['q' => 'coffee', 'hl' => 'fr']);
 
-// null drops a default for one call: q=coffee, hl=en
+// q=coffee, hl=en
 $results = $client->search(['q' => 'coffee', 'gl' => null]);
 ```
 
-With positional arguments, pass default search parameters fourth: `new Client($apiKey, 'google', 30, ['hl' => 'en'])`.
+The client also takes positional arguments: `new Client($apiKey, 'google', 60, ['hl' => 'en'])` sets the API key, the engine, the timeout, and default parameters.
+
+### Output formats
+
+You can request data from any engine in three formats: JSON, Markdown, and HTML.
+
+`search` returns JSON results as a PHP object, and `searchArray` returns the same results as an associative array. Use `md` for token-efficient Markdown optimized for LLMs and AI agents, or `html` for the raw search-engine HTML. Both return a string:
+
+```php
+$results = $client->search(['q' => 'coffee']);
+echo $results->organic_results[0]->title;
+
+$results = $client->searchArray(['q' => 'coffee']);
+echo $results['organic_results'][0]['title'];
+
+$markdown = $client->md(['q' => 'coffee']);
+$html = $client->html(['q' => 'coffee']);
+```
+
+`extract` also returns a PHP object by default. Pass `'output' => 'md'` to get only the page's Markdown as a string, or `'output' => 'html'` for the page's HTML:
+
+```php
+$markdown = $client->extract(['url' => 'https://example.com/', 'output' => 'md']);
+```
+
+Archived searches are available in the same formats with `$client->searchArchive($searchId)`, `$client->searchArchive($searchId, 'md')`, or `$client->searchArchive($searchId, 'html')`.
+
+Learn more about [SerpApi Markdown output](https://serpapi.com/markdown-output).
+
+### Timeouts
+
+The client `timeout` is not the same as the `timeout` parameter of `extract`. The client `timeout` is in seconds and covers the whole HTTP request. The `extract` `timeout` is in milliseconds and sets how long the Extract API waits for the page. Raise the client `timeout` for slow pages and crawls:
+
+```php
+$client = new Client(['api_key' => getenv('SERPAPI_API_KEY'), 'timeout' => 180]);
+$page = $client->extract(['url' => 'https://example.com/', 'timeout' => 60000]);
+```
 
 ### Persistent connections
 
-The client keeps its connection to SerpApi open and reuses it, so only the first request pays for the DNS lookup and TLS handshake. The connection closes when the client is destroyed, or explicitly with `close()`:
+The client keeps its connection to SerpApi open and reuses it, so only the first request pays for the DNS lookup and TLS handshake. The connection closes when the client is destroyed, or explicitly with `close()`, and a closed client reconnects on its next request:
 
 ```php
-use SerpApi\Client;
-
-$client = new Client(getenv('SERPAPI_KEY'));
 $client->search(['q' => 'coffee']);
 $client->search(['q' => 'tea']); // reuses the connection
 $client->close();
 ```
 
-A closed client reconnects on its next request. To open a new connection for every request instead, pass `'persistent' => false` in the configuration array. [`demo/demo_persistent.php`](demo/demo_persistent.php) compares the two.
+Pass `'persistent' => false` to open a new connection for every request instead. [`demo/demo_persistent.php`](./demo/demo_persistent.php) compares the two on your own network.
 
 ### Debugging
 
@@ -231,130 +190,60 @@ echo $client->inspect();
 
 `var_export()` bypasses the mask and prints the key in clear text.
 
-## Search API
+## Examples
 
-### Search Google
-<%= snippet('tests/ExampleSearchGoogleTest.php') %>
-see: [https://serpapi.com/search-api](https://serpapi.com/search-api)
+Here are examples for our search APIs, the Extract API, and the other SerpApi APIs. Each search example is also one of the SDK's tests. You can find the full list of supported engines and parameters in our [documentation](https://serpapi.com/search-engine-apis).
 
-### Search Google Scholar
-<%= snippet('tests/ExampleSearchGoogleScholarTest.php') %>
-see: [https://serpapi.com/google-scholar-api](https://serpapi.com/google-scholar-api)
+### Google Search
+<%= example('tests/ExampleSearchGoogleTest.php', 'https://serpapi.com/search-api') %>
 
-### Search Google Autocomplete
-<%= snippet('tests/ExampleSearchGoogleAutocompleteTest.php') %>
-see: [https://serpapi.com/google-autocomplete-api](https://serpapi.com/google-autocomplete-api)
+**Google Light**
 
-### Search Google Shopping
-<%= snippet('tests/ExampleSearchGoogleShoppingTest.php') %>
-see: [https://serpapi.com/google-shopping-api](https://serpapi.com/google-shopping-api)
+<%= example('tests/ExampleSearchGoogleLightTest.php', 'https://serpapi.com/google-light-api') %>
 
-### Search Google Maps
-<%= snippet('tests/ExampleSearchGoogleMapsTest.php') %>
-see: [https://serpapi.com/google-maps-api](https://serpapi.com/google-maps-api)
+### Google AI Overview
 
-### Search Google Jobs
-<%= snippet('tests/ExampleSearchGoogleJobsTest.php') %>
-see: [https://serpapi.com/google-jobs-api](https://serpapi.com/google-jobs-api)
-
-### Search Google Events
-<%= snippet('tests/ExampleSearchGoogleEventsTest.php') %>
-see: [https://serpapi.com/google-events-api](https://serpapi.com/google-events-api)
-
-### Search Google Lens
-<%= snippet('tests/ExampleSearchGoogleLensTest.php') %>
-see: [https://serpapi.com/google-lens-api](https://serpapi.com/google-lens-api)
-
-To search with a local image instead of a URL, upload it with the [Image API](#image-api).
-
-### Search Google Play
-<%= snippet('tests/ExampleSearchGooglePlayTest.php') %>
-see: [https://serpapi.com/google-play-api](https://serpapi.com/google-play-api)
-
-### Search Google Local Services
-<%= snippet('tests/ExampleSearchGoogleLocalServicesTest.php') %>
-see: [https://serpapi.com/google-local-services-api](https://serpapi.com/google-local-services-api)
-
-### Search Google Images
-<%= snippet('tests/ExampleSearchGoogleImagesTest.php') %>
-see: [https://serpapi.com/google-images-api](https://serpapi.com/google-images-api)
-
-### Search Google Images Light
-<%= snippet('tests/ExampleSearchGoogleImagesLightTest.php') %>
-see: [https://serpapi.com/google-images-light-api](https://serpapi.com/google-images-light-api)
-
-### Search Google News
-<%= snippet('tests/ExampleSearchGoogleNewsTest.php') %>
-see: [https://serpapi.com/google-news-api](https://serpapi.com/google-news-api)
-
-### Search Google News Light
-<%= snippet('tests/ExampleSearchGoogleNewsLightTest.php') %>
-see: [https://serpapi.com/google-news-light-api](https://serpapi.com/google-news-light-api)
-
-### Search Google Videos
-<%= snippet('tests/ExampleSearchGoogleVideosTest.php') %>
-see: [https://serpapi.com/google-videos-api](https://serpapi.com/google-videos-api)
-
-### Search Google Light
-<%= snippet('tests/ExampleSearchGoogleLightTest.php') %>
-see: [https://serpapi.com/google-light-api](https://serpapi.com/google-light-api)
-
-### Search Google AI Mode
-<%= snippet('tests/ExampleSearchGoogleAiModeTest.php') %>
-see: [https://serpapi.com/google-ai-mode-api](https://serpapi.com/google-ai-mode-api)
-
-### Search Google AI Overview
-
-The AI Overview API takes a `page_token` from a Google search. Google shows most AI Overviews inline, so the token is only present for some queries, and it expires a minute after the search:
+Google Search results include the AI Overview in `ai_overview` when Google shows one. When Google loads it separately, `ai_overview` contains a `page_token` instead. Pass it to the `google_ai_overview` engine right away, as it expires within a minute.
 
 ```php
 use SerpApi\Client;
 
-$client = new Client(getenv('SERPAPI_KEY'));
-$search = $client->search(['q' => 'how does art work in android']);
+$client = new Client(getenv('SERPAPI_API_KEY'));
+$results = $client->search(['q' => 'how does espresso work']);
+$aiOverview = $results->ai_overview ?? null;
 
-if (isset($search->ai_overview->page_token)) {
-  $results = $client->search([
+if (isset($aiOverview->page_token)) {
+  $aiOverview = $client->search([
     'engine' => 'google_ai_overview',
-    'page_token' => $search->ai_overview->page_token,
-  ]);
-
-  print_r($results->ai_overview);
+    'page_token' => $aiOverview->page_token,
+  ])->ai_overview;
 }
+
+print_r($aiOverview);
 ```
 
- * source: [tests/ExampleSearchGoogleAiOverviewTest.php](https://github.com/serpapi/serpapi-php/blob/master/tests/ExampleSearchGoogleAiOverviewTest.php)
-see: [https://serpapi.com/google-ai-overview-api](https://serpapi.com/google-ai-overview-api)
+<%= links('https://serpapi.com/google-ai-overview-api', 'tests/ExampleSearchGoogleAiOverviewTest.php') %>
 
-### Search Google Product
+### Google AI Mode
+<%= example('tests/ExampleSearchGoogleAiModeTest.php', 'https://serpapi.com/google-ai-mode-api') %>
 
-The Product API takes the `immersive_product_page_token` of a Google Shopping result, or a `product_id`:
+### Google Maps
+<%= example('tests/ExampleSearchGoogleMapsTest.php', 'https://serpapi.com/google-maps-api') %>
+
+### Google Local Services
+<%= example('tests/ExampleSearchGoogleLocalServicesTest.php', 'https://serpapi.com/google-local-services-api') %>
+
+### Google Shopping
+<%= example('tests/ExampleSearchGoogleShoppingTest.php', 'https://serpapi.com/google-shopping-api') %>
+
+### Google Immersive Product
+
+Get the full product details from Google's immersive product pop-up, including stores and prices, ratings, reviews, and more. The `page_token` comes from `immersive_product_page_token` in Google Shopping results.
 
 ```php
 use SerpApi\Client;
 
-$client = new Client(getenv('SERPAPI_KEY'));
-$shopping = $client->search(['engine' => 'google_shopping', 'q' => 'coffee maker']);
-
-$results = $client->search([
-  'engine' => 'google_product',
-  'page_token' => $shopping->shopping_results[0]->immersive_product_page_token,
-]);
-
-print_r($results->product_results);
-```
-
- * source: [tests/ExampleSearchGoogleProductTest.php](https://github.com/serpapi/serpapi-php/blob/master/tests/ExampleSearchGoogleProductTest.php)
-see: [https://serpapi.com/google-product-api](https://serpapi.com/google-product-api)
-
-### Search Google Immersive Product
-
-The Immersive Product API takes the `immersive_product_page_token` of a Google Shopping result:
-
-```php
-use SerpApi\Client;
-
-$client = new Client(getenv('SERPAPI_KEY'));
+$client = new Client(getenv('SERPAPI_API_KEY'));
 $shopping = $client->search(['engine' => 'google_shopping', 'q' => 'coffee maker']);
 
 $results = $client->search([
@@ -365,186 +254,134 @@ $results = $client->search([
 print_r($results->product_results);
 ```
 
- * source: [tests/ExampleSearchGoogleImmersiveProductTest.php](https://github.com/serpapi/serpapi-php/blob/master/tests/ExampleSearchGoogleImmersiveProductTest.php)
-see: [https://serpapi.com/google-immersive-product-api](https://serpapi.com/google-immersive-product-api)
+<%= links('https://serpapi.com/google-immersive-product-api', 'tests/ExampleSearchGoogleImmersiveProductTest.php') %>
 
-### Search Google Flights
-<%= snippet('tests/ExampleSearchGoogleFlightsTest.php', 'best_flights') %>
-see: [https://serpapi.com/google-flights-api](https://serpapi.com/google-flights-api)
+### Google Product
 
-### Search Google Hotels
-<%= snippet('tests/ExampleSearchGoogleHotelsTest.php') %>
-see: [https://serpapi.com/google-hotels-api](https://serpapi.com/google-hotels-api)
-
-### Search Google Finance
-<%= snippet('tests/ExampleSearchGoogleFinanceTest.php') %>
-see: [https://serpapi.com/google-finance-api](https://serpapi.com/google-finance-api)
-
-### Search Google Trends
-<%= snippet('tests/ExampleSearchGoogleTrendsTest.php') %>
-see: [https://serpapi.com/google-trends-api](https://serpapi.com/google-trends-api)
-
-### Search Google Patents
-<%= snippet('tests/ExampleSearchGooglePatentsTest.php') %>
-see: [https://serpapi.com/google-patents-api](https://serpapi.com/google-patents-api)
-
-### Search Google Reverse Image
-<%= snippet('tests/ExampleSearchGoogleReverseImageTest.php') %>
-see: [https://serpapi.com/google-reverse-image](https://serpapi.com/google-reverse-image)
-
-### Search Bing
-<%= snippet('tests/ExampleSearchBingTest.php') %>
-see: [https://serpapi.com/bing-search-api](https://serpapi.com/bing-search-api)
-
-### Search Baidu
-<%= snippet('tests/ExampleSearchBaiduTest.php') %>
-see: [https://serpapi.com/baidu-search-api](https://serpapi.com/baidu-search-api)
-
-### Search Yahoo
-<%= snippet('tests/ExampleSearchYahooTest.php') %>
-see: [https://serpapi.com/yahoo-search-api](https://serpapi.com/yahoo-search-api)
-
-### Search YouTube
-<%= snippet('tests/ExampleSearchYoutubeTest.php') %>
-see: [https://serpapi.com/youtube-search-api](https://serpapi.com/youtube-search-api)
-
-### Search Walmart
-<%= snippet('tests/ExampleSearchWalmartTest.php') %>
-see: [https://serpapi.com/walmart-search-api](https://serpapi.com/walmart-search-api)
-
-### Search eBay
-<%= snippet('tests/ExampleSearchEbayTest.php') %>
-see: [https://serpapi.com/ebay-search-api](https://serpapi.com/ebay-search-api)
-
-### Search Naver
-<%= snippet('tests/ExampleSearchNaverTest.php') %>
-see: [https://serpapi.com/naver-search-api](https://serpapi.com/naver-search-api)
-
-### Search Home Depot
-<%= snippet('tests/ExampleSearchHomeDepotTest.php') %>
-see: [https://serpapi.com/home-depot-search-api](https://serpapi.com/home-depot-search-api)
-
-### Search Apple App Store
-<%= snippet('tests/ExampleSearchAppleAppStoreTest.php') %>
-see: [https://serpapi.com/apple-app-store](https://serpapi.com/apple-app-store)
-
-### Search DuckDuckGo
-<%= snippet('tests/ExampleSearchDuckduckgoTest.php') %>
-see: [https://serpapi.com/duckduckgo-search-api](https://serpapi.com/duckduckgo-search-api)
-
-### Search Amazon
-<%= snippet('tests/ExampleSearchAmazonTest.php') %>
-see: [https://serpapi.com/amazon-search-api](https://serpapi.com/amazon-search-api)
-
-### Search Yandex
-<%= snippet('tests/ExampleSearchYandexTest.php') %>
-see: [https://serpapi.com/yandex-search-api](https://serpapi.com/yandex-search-api)
-
-### Search Yelp
-<%= snippet('tests/ExampleSearchYelpTest.php') %>
-see: [https://serpapi.com/yelp-search-api](https://serpapi.com/yelp-search-api)
-
-## APIs supported
-
-### Location API
+The Product API takes the `immersive_product_page_token` of a Google Shopping result, or a `product_id`:
 
 ```php
 use SerpApi\Client;
 
-$client = new Client(getenv('SERPAPI_KEY'));
-$locations = $client->location(['q' => 'Austin', 'limit' => 3]);
-
-echo "Number of locations: " . count($locations) . "\n";
-print_r($locations);
-```
-
-NOTE: `api_key` is not required for this endpoint.
-
-### Search Archive API
-
-First, run a search and save the search ID:
-
-```php
-use SerpApi\Client;
-
-$client = new Client(getenv('SERPAPI_KEY'));
-$results = $client->search([
-  'q' => 'Coffee',
-  'location' => 'Austin, Texas',
-]);
-$search_id = $results->search_metadata->id;
-```
-
-Now retrieve the previous search from the archive (free of charge):
-
-```php
-$archived = $client->searchArchive($search_id);
-print_r($archived);
-
-$markdown = $client->searchArchive($search_id, 'md');
-echo $markdown;
-```
-
-### Account API
-
-```php
-use SerpApi\Client;
-
-$client = new Client(getenv('SERPAPI_KEY'));
-$account = $client->account();
-print_r($account);
-```
-
-### Image API
-
-Upload a local image, then search with its `image_id` on engines that accept uploaded images, such as Google Lens:
-
-```php
-use SerpApi\Client;
-
-$client = new Client(getenv('SERPAPI_KEY'));
-$upload = $client->uploadImage('path/to/image.jpg');
+$client = new Client(getenv('SERPAPI_API_KEY'));
+$shopping = $client->search(['engine' => 'google_shopping', 'q' => 'coffee maker']);
 
 $results = $client->search([
-  'engine' => 'google_lens',
-  'image_id' => $upload->image_id,
+  'engine' => 'google_product',
+  'page_token' => $shopping->shopping_results[0]->immersive_product_page_token,
 ]);
-print_r($results->visual_matches);
+
+print_r($results->product_results);
 ```
 
-`uploadImage` also accepts an open stream, such as `fopen('path/to/image.jpg', 'rb')`. Images must be JPG, PNG, or WebP files up to 500 KB, and an `image_id` expires after 10 minutes.
+<%= links('https://serpapi.com/google-product-api', 'tests/ExampleSearchGoogleProductTest.php') %>
 
-see: [https://serpapi.com/image-api](https://serpapi.com/image-api) and [https://serpapi.com/google-lens-upload-an-image](https://serpapi.com/google-lens-upload-an-image)
+### Google Images
+<%= example('tests/ExampleSearchGoogleImagesTest.php', 'https://serpapi.com/google-images-api') %>
 
-### HTML results
+**Google Images Light**
 
-```php
-use SerpApi\Client;
+<%= example('tests/ExampleSearchGoogleImagesLightTest.php', 'https://serpapi.com/google-images-light-api') %>
 
-$client = new Client(getenv('SERPAPI_KEY'));
-$html = $client->html(['q' => 'Coffee']);
+### Google Lens
+<%= example('tests/ExampleSearchGoogleLensTest.php', 'https://serpapi.com/google-lens-api') %>
 
-echo strlen($html) . " bytes of HTML\n";
-```
+To search with a local image instead of a URL, upload it with the [Image API](#image-api).
+
+### Google Reverse Image
+<%= example('tests/ExampleSearchGoogleReverseImageTest.php', 'https://serpapi.com/google-reverse-image') %>
+
+### Google News
+<%= example('tests/ExampleSearchGoogleNewsTest.php', 'https://serpapi.com/google-news-api') %>
+
+**Google News Light**
+
+<%= example('tests/ExampleSearchGoogleNewsLightTest.php', 'https://serpapi.com/google-news-light-api') %>
+
+### Google Scholar
+<%= example('tests/ExampleSearchGoogleScholarTest.php', 'https://serpapi.com/google-scholar-api') %>
+
+### Google Autocomplete
+<%= example('tests/ExampleSearchGoogleAutocompleteTest.php', 'https://serpapi.com/google-autocomplete-api') %>
+
+### Google Jobs
+<%= example('tests/ExampleSearchGoogleJobsTest.php', 'https://serpapi.com/google-jobs-api') %>
+
+### Google Events
+<%= example('tests/ExampleSearchGoogleEventsTest.php', 'https://serpapi.com/google-events-api') %>
+
+### Google Videos
+<%= example('tests/ExampleSearchGoogleVideosTest.php', 'https://serpapi.com/google-videos-api') %>
+
+### Google Play
+<%= example('tests/ExampleSearchGooglePlayTest.php', 'https://serpapi.com/google-play-api') %>
+
+### Google Flights
+<%= example('tests/ExampleSearchGoogleFlightsTest.php', 'https://serpapi.com/google-flights-api', 'best_flights') %>
+
+### Google Hotels
+<%= example('tests/ExampleSearchGoogleHotelsTest.php', 'https://serpapi.com/google-hotels-api') %>
+
+### Google Finance
+<%= example('tests/ExampleSearchGoogleFinanceTest.php', 'https://serpapi.com/google-finance-api') %>
+
+### Google Trends
+<%= example('tests/ExampleSearchGoogleTrendsTest.php', 'https://serpapi.com/google-trends-api') %>
+
+### Google Patents
+<%= example('tests/ExampleSearchGooglePatentsTest.php', 'https://serpapi.com/google-patents-api') %>
+
+### Bing
+<%= example('tests/ExampleSearchBingTest.php', 'https://serpapi.com/bing-search-api') %>
+
+### Baidu
+<%= example('tests/ExampleSearchBaiduTest.php', 'https://serpapi.com/baidu-search-api') %>
+
+### Yahoo
+<%= example('tests/ExampleSearchYahooTest.php', 'https://serpapi.com/yahoo-search-api') %>
+
+### Yandex
+<%= example('tests/ExampleSearchYandexTest.php', 'https://serpapi.com/yandex-search-api') %>
+
+### DuckDuckGo
+<%= example('tests/ExampleSearchDuckduckgoTest.php', 'https://serpapi.com/duckduckgo-search-api') %>
+
+### Naver
+<%= example('tests/ExampleSearchNaverTest.php', 'https://serpapi.com/naver-search-api') %>
+
+### YouTube
+<%= example('tests/ExampleSearchYoutubeTest.php', 'https://serpapi.com/youtube-search-api') %>
+
+### Amazon
+<%= example('tests/ExampleSearchAmazonTest.php', 'https://serpapi.com/amazon-search-api') %>
+
+### Walmart
+<%= example('tests/ExampleSearchWalmartTest.php', 'https://serpapi.com/walmart-search-api') %>
+
+### eBay
+<%= example('tests/ExampleSearchEbayTest.php', 'https://serpapi.com/ebay-search-api') %>
+
+### Home Depot
+<%= example('tests/ExampleSearchHomeDepotTest.php', 'https://serpapi.com/home-depot-search-api') %>
+
+### Yelp
+<%= example('tests/ExampleSearchYelpTest.php', 'https://serpapi.com/yelp-search-api') %>
+
+### Apple App Store
+<%= example('tests/ExampleSearchAppleAppStoreTest.php', 'https://serpapi.com/apple-app-store') %>
 
 ### Extract API
 
-Get the main content of a public web page as Markdown, along with its page information, links, images and metadata:
+Get the main content of any public web page as Markdown, along with page information, meta tags, structured data, links, images, and more:
 
 ```php
 use SerpApi\Client;
 
-$client = new Client(getenv('SERPAPI_KEY'));
+$client = new Client(getenv('SERPAPI_API_KEY'));
 $page = $client->extract(['url' => 'https://example.com/']);
 
 print_r($page->page_information);
 echo $page->markdown;
-```
-
-Set `output` to `md` to get only the page's Markdown as a string, or to `html` for the page's HTML:
-
-```php
-$markdown = $client->extract(['url' => 'https://example.com/', 'output' => 'md']);
 ```
 
 `include_tags` and `exclude_tags` take CSS selectors, applied before the page is converted, to keep only the content you want:
@@ -558,16 +395,14 @@ $markdown = $client->extract([
 ]);
 ```
 
-The same method has two more modes, set with `mode`:
-- `map` lists the website's URLs from the page's links and its sitemaps, in a `urls` array. Set `include_sitemap` to `'false'` to list only the page's links, and `include_subdomains` to `'true'` to include other subdomains (this applies to `crawl` too).
-- `crawl` follows links on the same website and extracts every page it visits, in a `pages` array, up to `max_pages` (default 10, maximum 100, including the starting page) and `max_depth` (default 2, maximum 3). **Crawl mode uses one search credit per page it extracts**, so a crawl without `max_pages` can use up to 10.
+Set `mode` to list the URLs of a website or crawl it. Crawl mode consumes one search credit per extracted page, including the starting page. `max_pages` defaults to `10` (maximum `100`), so a crawl without it can consume up to 10 credits. `max_depth` defaults to `2` (maximum `3`).
 
 ```php
-// list a website's URLs
+// List the URLs of a website from page links and sitemaps
 $map = $client->extract(['url' => 'https://books.toscrape.com/', 'mode' => 'map']);
 print_r(array_column($map->urls, 'url'));
 
-// extract up to three pages, one link deep
+// Crawl a website and extract every visited page
 $crawl = $client->extract([
   'url' => 'https://books.toscrape.com/',
   'mode' => 'crawl',
@@ -577,88 +412,168 @@ $crawl = $client->extract([
 print_r(array_column($crawl->pages, 'url'));
 ```
 
-A `timeout` passed to `extract` is the Extract API's fetch timeout in milliseconds. The client's timeout, in seconds, covers the whole request, so raise it too for slow pages or crawls:
+In `map` mode, set `include_sitemap` to `'false'` to list only the page's links. In `map` and `crawl` modes, set `include_subdomains` to `'true'` to include other subdomains.
 
-```php
-$client = new Client(getenv('SERPAPI_KEY'), 'google', 180);
-$page = $client->extract(['url' => 'https://example.com/', 'timeout' => 60000]);
-```
+A page that answers with an error page, such as a 404, is extracted like any other, so check `page_information->title` when the URL may not exist. See [Error handling](#error-handling) for pages that can't be extracted at all.
 
-With JSON output, a page that can't be extracted throws a `SerpApiException` with a response status of 200 and the reason in `getSerpApiError()`. With `md` or `html` output, `extract` returns whatever text comes back with a 200, and throws only on other response statuses. A page that answers with an error page, such as a 404, is extracted like any other, so check `page_information->title` when the URL may not exist.
+[See documentation](https://serpapi.com/extract-api) · [See demo](./demo/demo_extract.php)
 
-see: [https://serpapi.com/extract-api](https://serpapi.com/extract-api)
-
-## Error handling
-
-`SerpApiException` includes structured context for HTTP and API errors (status code, endpoint, search params, search id).
+### Location API
 
 ```php
 use SerpApi\Client;
+
+$client = new Client();
+$locations = $client->location(['q' => 'Austin', 'limit' => 3]);
+print_r($locations);
+```
+
+The Location API doesn't need an API key.
+
+[See documentation](https://serpapi.com/locations-api)
+
+### Search Archive API
+
+Retrieve a previous search by its ID, free of charge:
+
+```php
+use SerpApi\Client;
+
+$client = new Client(getenv('SERPAPI_API_KEY'));
+$results = $client->search(['q' => 'coffee', 'location' => 'Austin, Texas']);
+$searchId = $results->search_metadata->id;
+
+$archived = $client->searchArchive($searchId);
+$markdown = $client->searchArchive($searchId, 'md');
+```
+
+[See documentation](https://serpapi.com/search-archive-api)
+
+### Account API
+
+```php
+use SerpApi\Client;
+
+$client = new Client(getenv('SERPAPI_API_KEY'));
+print_r($client->account());
+```
+
+[See documentation](https://serpapi.com/account-api)
+
+### Image API
+
+Upload a local image, then search with its `image_id` on engines that accept uploaded images, such as Google Lens:
+
+```php
+use SerpApi\Client;
+
+$client = new Client(getenv('SERPAPI_API_KEY'));
+$upload = $client->uploadImage('path/to/image.jpg');
+
+$results = $client->search([
+  'engine' => 'google_lens',
+  'image_id' => $upload->image_id,
+]);
+print_r($results->visual_matches);
+```
+
+`uploadImage` also accepts an open stream, such as `fopen('path/to/image.jpg', 'rb')`. Images must be JPG, PNG, or WebP files up to 500 KB, and an `image_id` expires after 10 minutes.
+
+[See documentation](https://serpapi.com/image-api)
+
+## Error handling
+
+`SerpApi\SerpApiException` is thrown when the HTTP status of the request is not `200` (for example, an invalid API key, a missing parameter, or no searches left), when a successful JSON response can't be parsed, or when SerpApi can't be reached (see [Connection errors](#connection-errors)). For a failed response, the exception includes the details returned by SerpApi:
+
+```php
 use SerpApi\SerpApiException;
 
 try {
-  $client = new Client('invalid_key');
-  $client->search(['q' => 'test']);
+  $results = $client->search(['q' => 'coffee']);
 } catch (SerpApiException $exception) {
-  echo $exception->getMessage() . "\n";
-  // HTTP request failed with status: 401 error: Invalid API key... from url: https://serpapi.com/search
-
-  echo $exception->getSerpApiError() . "\n";
-  echo $exception->getResponseStatus() . "\n";
-  echo $exception->getSearchId() . "\n";
-  print_r($exception->getSearchParams());
-  print_r($exception->toArray());
+  $exception->getSerpApiError();   // "Invalid API key. Your API key should be here: https://serpapi.com/manage-api-key"
+  $exception->getResponseStatus(); // 401
+  $exception->getSearchId();       // ID of the failed search, when SerpApi created one
+  $exception->getSearchParams();   // the parameters sent, without the API key
 }
 ```
 
-## Testing
+### Empty results
 
-We love "true open source", "continuous integration", and Test Driven Development (TDD).
-We use PHPUnit to test our infrastructure around the clock using [GitHub Actions](https://github.com/serpapi/serpapi-php/actions/workflows/serpapi-php.yml) to achieve the best QoS (Quality of Service).
+A search with no results from the search engine is successful, with a `200` status and the message in its `error` field. With JSON output, the client throws a `SerpApiException` for it too, with a response status of `200`, so check the status to tell an empty search apart from a failed one:
 
-The `tests/` directory includes specifications that serve the dual purpose of examples and functional tests.
+```php
+try {
+  $results = $client->search(['q' => 'a query without results']);
+} catch (SerpApiException $exception) {
+  if ($exception->getResponseStatus() !== 200) {
+    throw $exception;
+  }
 
-Set your secret API key in your shell before running tests:
-
-```bash
-export SERPAPI_KEY="your_secret_key"
+  $exception->getSerpApiError(); // "Google hasn't returned any results for this query."
+}
 ```
 
-Install dependencies and run the test suite:
+The same applies to `searchArchive`, and to `extract`, which throws with the reason in `getSerpApiError()` for a page that can't be extracted. With `md` or `html` output, nothing is thrown for a `200` response, and the text comes back as it is.
+
+See [Status and Error Codes](https://serpapi.com/api-status-and-error-codes) for the full list of statuses.
+
+### Connection errors
+
+When the request fails before a response is received (for example, DNS resolution, a refused connection, or a TLS error), or takes longer than the client `timeout`, the client throws a `SerpApiException` whose message starts with `cURL error:`. It has no response status, so `getResponseStatus()` returns `null`:
+
+```php
+try {
+  $results = $client->search(['q' => 'coffee']);
+} catch (SerpApiException $exception) {
+  if ($exception->getResponseStatus() === null) {
+    // SerpApi couldn't be reached: retry later, or increase the client timeout
+  }
+}
+```
+
+## Documentation
+
+Browse the [Search API documentation](https://serpapi.com/search-engine-apis) for all supported engines and their parameters, and the [Extract API documentation](https://serpapi.com/extract-api) for its modes and options. Use the [Playground](https://serpapi.com/playground) to build a request and generate PHP code.
+
+Additional SDK resources:
+
+- [PHP SDK integration page](https://serpapi.com/integrations/php)
+- [Packagist package](https://packagist.org/packages/serpapi/serpapi-php)
+- [SerpApi status](https://serpapi.com/status)
+
+Need help? Contact us at contact@serpapi.com.
+
+## Upgrading
+
+### From 1.0 to 1.1
+
+1.1 adds the configuration array, `searchArray()`, `extract()`, `uploadImage()`, and `close()`. Two things behave differently:
+
+- Connections are persistent by default. The client reuses one connection until it is destroyed or `close()` is called. Pass `'persistent' => false` for one connection per request, as in 1.0.
+- Requests identify themselves to SerpApi as `serpapi-php:1.1.0` rather than `php`. This changes nothing in the results.
+
+### From google-search-results-php
+
+This SDK replaces our previous PHP library, [google-search-results-php](https://github.com/serpapi/google-search-results-php). Install `serpapi/serpapi-php` in its place, and use `SerpApi\Client` for every engine instead of one class per engine. Two behaviours differ:
+
+- A search with no results throws a `SerpApiException` (see [Empty results](#empty-results)), where the previous library returned it.
+- TLS certificates are always verified.
+
+## Contributing
+
+Contributions are welcome. The tests in `tests/` double as the examples in this README. Set your API key, then install the dependencies and run the test suite, the linter, and static analysis:
 
 ```bash
+export SERPAPI_API_KEY="your_api_key"
 make install
 make test
-```
-
-Run the linter and static analysis:
-
-```bash
 make lint
 make analyse
 ```
 
-The `demo/` directory holds runnable scripts, including a batch of async searches and a persistent connection benchmark:
+Tests that call the API are skipped when `SERPAPI_API_KEY` isn't set. The `demo/` directory holds runnable scripts, including a batch of async searches and a persistent connection benchmark, run with `make demo`.
 
-```bash
-make demo
-```
+This README is generated from `README.md.erb`. Edit the template, then run `make readme`.
 
-Contributions are welcome. Feel free to submit a pull request!
-
-## Change log
-
- * 1.0 - First stable version
-
-## Conclusion
-
-SerpApi supports all the major search engines. Google has more advanced support, with all the major services available: Images, News, Shopping, and more...
-
-[The full documentation is available here.](https://serpapi.com/search-api)
-
-Authors: Victor Benarbia victor@serpapi.com, Alaa Abdulridha alaa@serpapi.com
-For more information: https://serpapi.com
-
-## License
-
-[MIT](MIT-LICENSE.txt)
+[MIT License](MIT-LICENSE.txt) · © 2026 [SerpApi, LLC](https://serpapi.com)

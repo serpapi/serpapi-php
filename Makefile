@@ -27,7 +27,7 @@ test:
 readme:
 	erb -T '-' README.md.erb > README.md
 
-# Run the demo scripts against the live API (requires SERPAPI_KEY)
+# Run the demo scripts against the live API (requires SERPAPI_API_KEY)
 demo:
 	@for file in demo/*.php; do \
 		echo "running $$file"; \

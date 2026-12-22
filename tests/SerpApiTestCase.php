@@ -17,7 +17,7 @@ abstract class SerpApiTestCase extends TestCase
     $resolved = $this->resolveApiKey();
 
     if ($resolved === null && $this->requiresApiKey()) {
-      $this->markTestSkipped('SERPAPI_KEY is not set');
+      $this->markTestSkipped('SERPAPI_API_KEY is not set');
       return;
     }
 
@@ -31,13 +31,13 @@ abstract class SerpApiTestCase extends TestCase
 
   protected function resolveApiKey(): ?string
   {
-    $env = $_ENV['SERPAPI_KEY'] ?? null;
+    $env = $_ENV['SERPAPI_API_KEY'] ?? null;
 
     if (!empty($env)) {
       return $env;
     }
 
-    $value = getenv('SERPAPI_KEY');
+    $value = getenv('SERPAPI_API_KEY');
     if (!empty($value)) {
       return $value;
     }

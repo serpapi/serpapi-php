@@ -5,7 +5,7 @@
  *
  * Usage:
  *   composer install
- *   export SERPAPI_KEY="your secret key"  # https://serpapi.com/manage-api-key
+ *   export SERPAPI_API_KEY="your secret key"  # https://serpapi.com/manage-api-key
  *   php demo/demo.php
  */
 
@@ -13,9 +13,9 @@ require __DIR__ . '/../vendor/autoload.php';
 
 use SerpApi\Client;
 
-$apiKey = getenv('SERPAPI_KEY');
+$apiKey = getenv('SERPAPI_API_KEY');
 if (empty($apiKey)) {
-  fwrite(STDERR, "SERPAPI_KEY environment variable must be set\n");
+  fwrite(STDERR, "SERPAPI_API_KEY environment variable must be set\n");
   exit(1);
 }
 
