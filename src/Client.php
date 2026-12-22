@@ -305,13 +305,14 @@ class Client
    *  A `timeout` here is the Extract API's fetch timeout in milliseconds; the
    *  client's timeout, in seconds, covers the whole request.
    *
+   *  Without `output` in the call, the client's default `output` applies, so
+   *  a client created with a default `md` or `html` output returns a string.
+   *  The return type can't see the client's defaults and assumes `json`, so
+   *  pass `output` in the call on such a client for an exact type.
+   *
    * @param array<string, mixed> $params
    * @return object|string
-   * @phpstan-return (
-   *   $params is array{output: 'html'|'md'}
-   *   ? string
-   *   : ($params is array{output: 'json'} ? object : object|string)
-   * )
+   * @phpstan-return ($params is array{output: 'html'|'md'} ? string : object)
    * @throws SerpApiException
    */
   public function extract(array $params = [])
