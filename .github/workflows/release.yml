@@ -82,14 +82,14 @@ jobs:
       - name: Test
         run: composer run-script test -- --filter '/^(?!.*ExampleSearch)/'
         env:
-          API_KEY: ${{ secrets.API_KEY }}
+          SERPAPI_API_KEY: ${{ secrets.SERPAPI_KEY }}
 
       - name: Run example tests
         if: matrix.php-version == '8.5'
         continue-on-error: ${{ inputs.allow_example_test_failures == true }}
         run: composer run-script test -- --filter ExampleSearch
         env:
-          API_KEY: ${{ secrets.API_KEY }}
+          SERPAPI_API_KEY: ${{ secrets.SERPAPI_KEY }}
 
   publish:
     name: Publish release

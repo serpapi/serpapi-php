@@ -7,7 +7,7 @@
  * every call, so only the query changes from one search to the next.
  *
  * Usage:
- *   export SERPAPI_KEY="your secret key"
+ *   export SERPAPI_API_KEY="your secret key"
  *   php demo/demo_suggest.php
  */
 
@@ -15,9 +15,9 @@ require __DIR__ . '/../vendor/autoload.php';
 
 use SerpApi\Client;
 
-$apiKey = getenv('SERPAPI_KEY');
+$apiKey = getenv('SERPAPI_API_KEY');
 if (empty($apiKey)) {
-  fwrite(STDERR, "SERPAPI_KEY environment variable must be set\n");
+  fwrite(STDERR, "SERPAPI_API_KEY environment variable must be set\n");
   exit(1);
 }
 

@@ -9,7 +9,7 @@
  * than running the searches one after another.
  *
  * Usage:
- *   export SERPAPI_KEY="your secret key"
+ *   export SERPAPI_API_KEY="your secret key"
  *   php demo/demo_async.php
  */
 
@@ -18,9 +18,9 @@ require __DIR__ . '/../vendor/autoload.php';
 use SerpApi\Client;
 use SerpApi\SerpApiException;
 
-$apiKey = getenv('SERPAPI_KEY');
+$apiKey = getenv('SERPAPI_API_KEY');
 if (empty($apiKey)) {
-  fwrite(STDERR, "SERPAPI_KEY environment variable must be set\n");
+  fwrite(STDERR, "SERPAPI_API_KEY environment variable must be set\n");
   exit(1);
 }
 
