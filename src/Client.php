@@ -520,16 +520,13 @@ class Client
       throw new SerpApiException('cURL error: ' . $curlError);
     }
 
-    if (in_array($format, ['html', 'md'], true)) {
-      if ($httpCode === 200) {
-        return $response;
-      }
-
-      $this->raiseHttpError($httpCode, $endpoint, $query, null, null, $format);
+    if ($format !== 'json' && $httpCode === 200) {
+      return $response;
     }
 
+    // SerpApi errors are JSON whatever the requested output.
     $decoded = json_decode($response, $assoc);
-    if ($decoded === null && json_last_error() !== JSON_ERROR_NONE) {
+    if ($format === 'json' && $decoded === null && json_last_error() !== JSON_ERROR_NONE) {
       $this->raiseParserError($httpCode, $endpoint, $query);
     }
 
@@ -547,7 +544,7 @@ class Client
       return $decoded;
     }
 
-    $this->raiseHttpError($httpCode, $endpoint, $query, $serpApiError, $searchId, 'json');
+    $this->raiseHttpError($httpCode, $endpoint, $query, $serpApiError, $searchId, $format);
   }
 
   /**
